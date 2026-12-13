@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import Skyline from '../components/Skyline'
 export default function Login() {
-  const nav = useNavigate()
   const [who, setWho] = useState(() => sessionStorage.getItem('who') || 'user')
   const [mode, setMode] = useState('login')
   const [f, setF] = useState({ name: '', email: '', password: '' })
@@ -27,9 +25,6 @@ export default function Login() {
       sessionStorage.setItem('who', role)
       sessionStorage.setItem('notice', role === 'admin' ? 'This is an admin account. Please choose "Admin" to log in.' : 'This account does not have admin access. Please choose "User" to log in.')
       await supabase.auth.signOut()
-    } else {
-      const landing = localStorage.getItem('landing')
-      if (landing && landing !== '/') nav(landing, { replace: true })
     }
     setBusy(false)
   }
@@ -40,7 +35,7 @@ export default function Login() {
         <div className="logo"><span className="mark">&#9679;</span>CampusSpace</div>
         <h1>Find study rooms, labs, and lecture halls in seconds.</h1>
         <p>See real-time availability, reserve classrooms, labs and courts, and track every request in one place. No more double-booked rooms.</p>
-        <ul><li>IT Building &amp; campus rooms</li><li>Live availability</li><li>Instant conflict protection</li></ul>
+        <ul><li>120+ rooms</li><li>Live availability</li><li>Instant conflict protection</li></ul>
       </section>
       <div className="formside">
         <form className="authform" onSubmit={submit}>

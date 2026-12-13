@@ -57,7 +57,7 @@ export default function ReserveModal({ facility, initialDay, initialStart, initi
   return (
     <div className="modal" onClick={onClose}>
       <form className="dlg wide" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
-        <h3>Reserve {facility.name}</h3><p className="muted">{facility.floors?.buildings?.name} · {facility.floors?.name} · up to {facility.capacity} people</p>
+        <h3>Reserve {facility.name}</h3><p className="muted">{facility.buildings?.name} · {facility.floor} · up to {facility.capacity} people</p>
         <div className="resgrid">
           <div><p className="lbl">1. Pick a date</p><Calendar value={day} onPick={(d) => { setDay(d); setStart(null) }} />
             <p className="lbl">2. How long?</p><div className="chips">{DURS.map(([m, t]) => <button type="button" key={m} className={`pill ${dur === m ? 'on' : ''}`} onClick={() => setDur(m)}>{t}</button>)}</div></div>

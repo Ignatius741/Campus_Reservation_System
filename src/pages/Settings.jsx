@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
 import { useAuth } from '../Auth'
 import { supabase } from '../lib/supabase'
+import { useUI } from '../components/UI'
 import { getTheme, setTheme } from '../lib/theme'
 import Avatar from '../components/Avatar'
 import { Ico } from '../components/Icons'
 export default function Settings() {
-  const { session, profile, isAdmin, refresh } = useAuth()
+  const { session, profile, isAdmin, refresh } = useAuth(), { toast } = useUI(), setPm = (x) => x && toast(x.t, x.m)
   const [theme, setT] = useState(getTheme()), [pref, setPref] = useState(() => ({ landing: localStorage.getItem('landing') || '/', tf: localStorage.getItem('tf') || '12' })), [saved, setSaved] = useState(false)
-  const [name, setName] = useState(profile?.full_name || ''), [photo, setPhoto] = useState(profile?.avatar_url || null), [pm, setPm] = useState(null), [busy, setBusy] = useState(false)
+  const [name, setName] = useState(profile?.full_name || ''), [photo, setPhoto] = useState(profile?.avatar_url || null), [busy, setBusy] = useState(false)
   const file = useRef(null)
   const pick = (t) => { setT(t); setTheme(t) }
   const save = () => { localStorage.setItem('landing', pref.landing); localStorage.setItem('tf', pref.tf); setSaved(true); setTimeout(() => setSaved(false), 2000) }
@@ -48,15 +49,14 @@ export default function Settings() {
                   {photo && <button className="ghost sm" onClick={() => { setPhoto(null); setPm({ t: 'ok', m: 'Photo removed. Click "Save profile" to keep this.' }) }}>Remove photo</button>}</div></div></div>
             <div className="fields"><label>Full name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></label><label>Email<input readOnly value={session?.user?.email || ''} /></label></div>
             <p className="hint">You can change your name any time. It shows in the header and on your bookings.</p>
-            {pm && <p className={`alert ${pm.t}`}>{pm.m}</p>}
             <div className="row"><button disabled={busy} onClick={saveProfile}><Ico n="check" s={15} /> {busy ? 'Saving...' : 'Save profile'}</button></div></section>
           <section className="card" id="account"><h3>Account & security</h3>
-            <div className="row"><button className="ghost" onClick={() => session?.user?.email && supabase.auth.resetPasswordForEmail(session.user.email).then(() => alert('Password reset email sent.'))}>Change password</button>
+            <div className="row"><button className="ghost" onClick={() => session?.user?.email && supabase.auth.resetPasswordForEmail(session.user.email).then(() => toast('ok', 'Password reset email sent. Check your inbox.'))}>Change password</button>
               <button className="danger" onClick={() => supabase.auth.signOut()}>Log out</button></div></section>
           <section className="card" id="prefs"><h3>Website preferences</h3><p className="muted">Theme, defaults and display.</p>
             <div className="themes" style={{ margin: '18px 0' }}>{[['light', 'Light', 'l'], ['dark', 'Dark', 'd'], ['system', 'Match system', 's']].map(([k, l, c]) => (
               <button key={k} className={`theme ${theme === k ? 'on' : ''}`} onClick={() => pick(k)}><i className={c} />{l}</button>))}</div>
-            <div className="fields"><label>Default landing page<select value={pref.landing} onChange={(e) => setPref({ ...pref, landing: e.target.value })}><option value="/">Explore Rooms</option><option value="/schedule">Live Schedule</option></select></label>
+            <div className="fields"><label>Default landing page<select value={pref.landing} onChange={(e) => setPref({ ...pref, landing: e.target.value })}><option value="/">Live Schedule</option><option value="/rooms">Explore Rooms</option></select></label>
               <label>Time format<select value={pref.tf} onChange={(e) => setPref({ ...pref, tf: e.target.value })}><option value="12">12-hour</option><option value="24">24-hour</option></select></label></div>
             <div className="row"><button onClick={save}>Save changes</button>{saved && <span className="muted">Saved.</span>}</div></section>
         </div>

@@ -10,15 +10,17 @@ import Reservations from './pages/Reservations'
 import Avatar from './components/Avatar'
 import Settings from './pages/Settings'
 import Maintenance from './pages/Maintenance'
+import Notifications from './components/Notifications'
 import { Ico } from './components/Icons'
 import { getTheme, setTheme } from './lib/theme'
 
 export default function App() {
   const { session, profile, loading, isAdmin } = useAuth()
-  const loc = useLocation()
+  const loc = useLocation(), go = useNavigate()
   const [count, setCount] = useState(0), [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [loc.pathname])
+  useEffect(() => { if (session && loc.pathname === '/' && localStorage.getItem('landing') === '/rooms') go('/rooms', { replace: true }) }, [session])
   const flip = () => { const n = dark ? 'light' : 'dark'; setTheme(n); setDark(!dark) }
   useEffect(() => {
     if (!session) return
@@ -34,13 +36,13 @@ export default function App() {
       <header className="topbar">
         <Link to="/" className="logo2"><span className="mark">&#9679;</span>CampusSpace</Link>
         <nav>
-          <NavLink to="/" end>Explore Rooms</NavLink><NavLink to="/schedule">Live Schedule</NavLink><NavLink to="/reservations">{isAdmin ? 'Requests' : 'My Bookings'}</NavLink>
+          <NavLink to="/" end>Live Schedule</NavLink><NavLink to="/rooms">Explore Rooms</NavLink><NavLink to="/reservations">{isAdmin ? 'Requests' : 'My Bookings'}</NavLink>
           <NavLink to="/maintenance">Maintenance</NavLink>{isAdmin && <NavLink to="/dashboard">Dashboard</NavLink>}
         </nav>
         <div className="hactions">
           <div className="rolepill" title="Your role"><span className={isAdmin ? '' : 'on'}>User</span><span className={isAdmin ? 'on' : ''}>Admin</span></div>
           <button className="iconbtn" onClick={flip} aria-label="Toggle dark mode"><Ico n={dark ? 'sun' : 'moon'} s={18} /></button>
-          <Link className="iconbtn btn ghostlink" to="/reservations" aria-label="Bookings" style={{ padding: 0 }}><Ico n="bell" s={18} />{count > 0 && <b>{count}</b>}</Link>
+          <Notifications />
           <div className="pmenu-wrap"><button className={`avatar ${menu ? 'ring' : ''}`} onClick={() => setMenu(!menu)} aria-label="Profile menu" aria-expanded={menu}><Avatar profile={profile} /></button>
             {menu && <><div className="pmenu-back" onClick={() => setMenu(false)} /><div className="pmenu" role="menu">
               <div className="pm-head"><span className="avatar"><Avatar profile={profile} /></span><div><b>{profile?.full_name}</b><small>{isAdmin ? 'Admin' : 'User'} · {session.user.email}</small></div></div>
@@ -50,9 +52,8 @@ export default function App() {
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<Facilities />} /><Route path="/schedule" element={<Schedule />} /><Route path="/settings" element={<Settings />} /><Route path="/maintenance" element={<Maintenance />} />
-          <Route path="/dashboard" element={isAdmin ? <Dashboard /> : <Navigate to="/" replace />} />
-          <Route path="/facilities" element={<Navigate to="/" />} /><Route path="/reservations" element={<Reservations />} />
+          <Route path="/" element={<Schedule />} /><Route path="/rooms" element={<Facilities />} /><Route path="/schedule" element={<Navigate to="/" />} /><Route path="/settings" element={<Settings />} /><Route path="/maintenance" element={<Maintenance />} /><Route path="/dashboard" element={isAdmin ? <Dashboard /> : <Navigate to="/" />} />
+          <Route path="/facilities" element={<Navigate to="/rooms" />} /><Route path="/reservations" element={<Reservations />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>

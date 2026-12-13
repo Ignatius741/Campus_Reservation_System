@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useUI } from '../components/UI'
 import { useAuth } from '../Auth'
 import { fmt, friendly } from '../lib/util'
 export default function Reservations() {
+  const { toast, confirm } = useUI(), setMsg = (x) => x && toast(x.t, x.m)
   const { isAdmin, session } = useAuth()
   const [rows, setRows] = useState([]), [status, setStatus] = useState(''), [q, setQ] = useState('')
-  const [loading, setLoading] = useState(true), [msg, setMsg] = useState(null)
+  const [loading, setLoading] = useState(true)
   const load = useCallback(async () => {
-    let query = supabase.from('reservations').select('*, facilities(name, floors(name, buildings(name))), profiles(full_name)').order('start_time', { ascending: false })
+    let query = supabase.from('reservations').select('*, facilities(name, floor, buildings(name)), profiles(full_name)').order('start_time', { ascending: false })
     if (status) query = query.eq('status', status)
     if (q.trim()) query = query.ilike('purpose', `%${q.trim()}%`)
     const { data, error } = await query
@@ -16,12 +18,12 @@ export default function Reservations() {
   }, [status, q])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
   async function setSt(r, s, ask) {
-    if (ask && !window.confirm(ask)) return
+    if (ask && !(await confirm({ title: 'Please confirm', message: ask, confirmLabel: 'Yes, continue' }))) return
     const { error } = await supabase.from('reservations').update({ status: s }).eq('id', r.id)
     if (error) setMsg({ t: 'err', m: friendly(error) }); else { setMsg({ t: 'ok', m: `Reservation ${s}.` }); load() }
   }
   async function del(r) {
-    if (!window.confirm('Delete this reservation? This cannot be undone.')) return
+    if (!(await confirm({ title: 'Delete this reservation?', message: `${r.facilities?.name} · ${r.facilities?.floor} will be removed from the list. This can't be undone.`, confirmLabel: 'Delete reservation', danger: true }))) return
     const { error } = await supabase.from('reservations').delete().eq('id', r.id)
     if (error) setMsg({ t: 'err', m: friendly(error) }); else { setMsg({ t: 'ok', m: 'Reservation deleted.' }); load() }
   }
@@ -36,13 +38,12 @@ export default function Reservations() {
         <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option>
           {['pending', 'approved', 'rejected', 'cancelled'].map((s) => <option key={s}>{s}</option>)}</select>
       </div>
-      {msg && <p className={`alert ${msg.t}`}>{msg.m}</p>}
       {loading ? <p className="muted">Loading reservations...</p> : rows.length === 0 ? <p className="muted">No reservations found.</p> : (
         <div className="scroll"><table>
           <thead><tr><th>Facility</th>{isAdmin && <th>Requested by</th>}<th>When</th><th>Purpose</th><th>Status</th><th></th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
-              <td><b>{r.facilities?.name}</b><br /><small className="muted">{r.facilities?.floors?.buildings?.name} · {r.facilities?.floors?.name}</small></td>
+              <td><b>{r.facilities?.name}</b><br /><small className="muted">{r.facilities?.buildings?.name} · {r.facilities?.floor}</small></td>
               {isAdmin && <td>{r.profiles?.full_name}</td>}
               <td>{fmt(r.start_time, r.end_time)}</td><td>{r.purpose}<br /><small className="muted">{r.attendees} attendees</small></td>
               <td><span className={`tag ${r.status}`}>{r.status}</span></td>
